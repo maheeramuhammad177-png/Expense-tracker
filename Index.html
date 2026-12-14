@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Expense Tracker</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+    }
+
+    body {
+      background: #f0f4f8;
+      color: #2d3748;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .app {
+      max-width: 700px;
+      margin: 0 auto;
+    }
+
+    /* ===== HEADER ===== */
+    .header {
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      color: white;
+      padding: 22px;
+      border-radius: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 24px rgba(79, 70, 229, 0.25);
+    }
+
+    .header h1 {
+      font-size: 1.4rem;
+      margin-bottom: 4px;
+    }
+
+    .header p {
+      font-size: 0.85rem;
+      opacity: 0.9;
+      margin-bottom: 18px;
+    }
+
+    .balance-box {
+      background: rgba(255,255,255,0.15);
+      padding: 16px;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .balance-box .label {
+      font-size: 0.8rem;
+      opacity: 0.85;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .balance-box .amount {
+      font-size: 2rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .balance-box .amount.negative { color: #fecaca; }
+
+    .summary-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .summary-card {
+      background: rgba(255,255,255,0.15);
+      padding: 12px;
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    .summary-card .label {
+      font-size: 0.72rem;
+      opacity: 0.85;
+      margin-bottom: 4px;
+    }
+
+    .summary-card .value {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .summary-card.income .value { color: #86efac; }
+    .summary-card.expense .value { color: #fca5a5; }
+
+    /* ===== FORM ===== */
+    .card {
+      background: white;
+      padding: 18px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    .card h2 {
+      font-size: 1.05rem;
+      color: #4f46e5;
+      margin-bottom: 14px;
+    }
+
+    .type-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .type-btn {
+      padding: 10px;
+      border: 1.5px solid #e2e8f0;
+      background: #f7fafc;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: #64748b;
+    }
+
+    .type-btn.active.income {
+      background: #d1fae5;
+      border-color: #10b981;
+      color: #065f46;
+    }
+
+    .type-btn.active.expense {
+      background: #fee2e2;
+      border-color: #ef4444;
+      color: #991b1b;
+    }
+
+    form {
+      display: grid;
+      gap: 10px;
+    }
+
+    input, select {
+      padding: 12px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      outline: none;
+      background: #f7fafc;
+      transition: border 0.2s, box-shadow 0.2s;
+      width: 100%;
+    }
+
+    input:focus, select:focus {
+      border-color: #4f46e5;
+      background: white;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+
+    .add-btn {
+      padding: 13px;
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s;
+    }
+
+    .add-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(79, 70, 229, 0.35);
+    }
+
+    .add-btn:active { transform: translateY(0); }
+
+    /* ===== CHART ===== */
+    .chart-bars {
+      display: grid;
+      gap: 10px;
+    }
+
+    .chart-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.82rem;
+    }
+
+    .chart-row .cat {
+      width: 80px;
+      font-weight: 600;
+      color: #4a5568;
+      flex-shrink: 0;
+    }
+
+    .chart-row .bar-wrap {
+      flex: 1;
+      background: #f1f5f9;
+      border-radius: 6px;
+      height: 20px;
+      overflow: hidden;
+    }
+
+    .chart-row .bar {
+      height: 100%;
+      background: linear-gradient(90deg, #4f46e5, #7c3aed);
+      border-radius: 6px;
+      transition: width 0.4s ease;
+      min-width: 2px;
+    }
+
+    .chart-row .val {
+      width: 70px;
+      text-align: right;
+      color: #4a5568;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .no-data {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 0.88rem;
+      padding: 10px;
+    }
+
+    /* ===== FILTERS ===== */
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      padding: 6px 12px;
+      border: 1.5px solid #e2e8f0;
+      background: white;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      color: #64748b;
+      transition: all 0.2s;
+    }
+
+    .filter-btn.active {
+      background: #4f46e5;
+      color: white;
+      border-color: #4f46e5;
+    }
+
+    /* ===== TRANSACTIONS LIST ===== */
+    .tx-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .tx-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      background: #f8fafc;
+      border-radius: 10px;
+      border-left: 4px solid #e2e8f0;
+      transition: background 0.2s;
+    }
+
+    .tx-item:hover { background: #f1f5f9; }
+
+    .tx-item.income { border-left-color: #10b981; }
+    .tx-item.expense { border-left-color: #ef4444; }
+
+    .tx-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+
+    .tx-item.income .tx-icon { background: #d1fae5; }
+    .tx-item.expense .tx-icon { background: #fee2e2; }
+
+    .tx-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .tx-info .name {
+      font-weight: 600;
+      font-size: 0.92rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tx-info .meta {
+      font-size: 0.75rem;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .tx-amount {
+      font-weight: 700;
+      font-size: 0.95rem;
+      flex-shrink: 0;
+    }
+
+    .tx-item.income .tx-amount { color: #059669; }
+    .tx-item.expense .tx-amount { color: #dc2626; }
+
+    .tx-delete {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 4px;
+      color: #cbd5e1;
+      transition: color 0.2s;
+    }
+
+    .tx-delete:hover { color: #ef4444; }
+
+    .empty-state {
+      text-align: center;
+      padding: 30px 10px;
+      color: #94a3b8;
+    }
+
+    .empty-state .emoji {
+      font-size: 2.5rem;
+      margin-bottom: 8px;
+    }
+
+    .empty-state p {
+      font-size: 0.88rem;
+    }
+
+    /* ===== CLEAR BUTTON ===== */
+    .clear-btn {
+      width: 100%;
+      padding: 10px;
+      background: transparent;
+      border: 1.5px solid #ef4444;
+      color: #ef4444;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 12px;
+      transition: all 0.2s;
+    }
+
+    .clear-btn:hover {
+      background: #ef4444;
+      color: white;
+    }
+
+    @media (max-width: 380px) {
+      .balance-box .amount { font-size: 1.6rem; }
+      .chart-row .cat { width: 65px; font-size: 0.75rem; }
+      .chart-row .val { width: 60px; font-size: 0.75rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- HEADER -->
+    <div class="header">
+      <h1>💰 Expense Tracker</h1>
+      <p>Track your income and expenses</p>
+
+      <div class="balance-box">
+        <div class="label">Total Balance</div>
+        <div class="amount" id="totalBalance">Rs 0</div>
+      </div>
+
+      <div class="summary-row">
+        <div class="summary-card income">
+          <div class="label">Income</div>
+          <div class="value" id="totalIncome">Rs 0</div>
+        </div>
+        <div class="summary-card expense">
+          <div class="label">Expense</div>
+          <div class="value" id="totalExpense">Rs 0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADD TRANSACTION FORM -->
+    <div class="card">
+      <h2>Add Transaction</h2>
+
+      <div class="type-toggle">
+        <button type="button" class="type-btn active income" data-type="income">➕ Income</button>
+        <button type="button" class="type-btn expense" data-type="expense">➖ Expense</button>
+      </div>
+
+      <form id="txForm">
+        <input type="text" id="txName" placeholder="Description (e.g., Salary, Groceries)" required>
+        <input type="number" id="txAmount" placeholder="Amount (Rs)" min="1" step="any" required>
+        <select id="txCategory">
+          <option value="Salary">Salary</option>
+          <option value="Freelance">Freelance</option>
+          <option value="Food">Food</option>
+          <option value="Transport">Transport</option>
+          <option value="Bills">Bills</option>
+          <option value="Shopping">Shopping</option>
+          <option value="Health">Health</option>
+          <option value="Other">Other</option>
+        </select>
+        <button type="submit" class="add-btn">Add Transaction</button>
+      </form>
+    </div>
+
+    <!-- CHART -->
+    <div class="card">
+      <h2>📊 Spending by Category</h2>
+      <div class="chart-bars" id="chartBars"></div>
+    </div>
+
+    <!-- TRANSACTIONS -->
+    <div class="card">
+      <h2>📋 Transactions</h2>
+
+      <div class="filter-row">
+        <button class="filter-btn active" data-filter="all">All</button>
+        <button class="filter-btn" data-filter="income">Income</button>
+        <button class="filter-btn" data-filter="expense">Expense</button>
+      </div>
+
+      <div class="tx-list" id="txList"></div>
+      <button class="clear-btn" id="clearAll">🗑 Clear All</button>
+    </div>
+  </div>
+
+  <script>
+    // ===== STORAGE =====
+    const STORAGE_KEY = 'expenseTrackerData';
+    let transactions = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    let currentType = 'income';
+    let currentFilter = 'all';
+
+    // ===== ELEMENTS =====
+    const form = document.getElementById('txForm');
+    const txName = document.getElementById('txName');
+    const txAmount = document.getElementById('txAmount');
+    const txCategory = document.getElementById('txCategory');
+    const txList = document.getElementById('txList');
+    const chartBars = document.getElementById('chartBars');
+    const totalBalance = document.getElementById('totalBalance');
+    const totalIncome = document.getElementById('totalIncome');
+    const totalExpense = document.getElementById('totalExpense');
+    const typeBtns = document.querySelectorAll('.type-btn');
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const clearAllBtn = document.getElementById('clearAll');
+
+    // ===== SAVE =====
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+    }
+
+    // ===== FORMAT CURRENCY =====
+    function formatRs(num) {
+      return 'Rs ' + Number(num).toLocaleString('en-PK');
+    }
+
+    // ===== ESCAPE HTML =====
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    // ===== TYPE TOGGLE =====
+    typeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        typeBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentType = btn.dataset.type;
+      });
+    });
+
+    // ===== UPDATE TOTALS =====
+    function updateTotals() {
+      const income = transactions
+        .filter(t => t.type === 'income')
+        .reduce((sum, t) => sum + Number(t.amount), 0);
+
+      const expense = transactions
+        .filter(t => t.type === 'expense')
+        .reduce((sum, t) => sum + Number(t.amount), 0);
+
+      const balance = income - expense;
+
+      totalIncome.textContent = formatRs(income);
+      totalExpense.textContent = formatRs(expense);
+      totalBalance.textContent = formatRs(balance);
+      totalBalance.classList.toggle('negative', balance < 0);
+    }
+
+    // ===== RENDER CHART =====
+    function renderChart() {
+      const expenses = transactions.filter(t => t.type === 'expense');
+      if (expenses.length === 0) {
+        chartBars.innerHTML = '<p class="no-data">No expenses yet. Add one to see the chart.</p>';
+        return;
+      }
+
+      // Group by category
+      const byCat = {};
+      expenses.forEach(t => {
+        byCat[t.category] = (byCat[t.category] || 0) + Number(t.amount);
+      });
+
+      // Sort descending
+      const sorted = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+      const max = sorted[0][1];
+
+      chartBars.innerHTML = sorted.map(([cat, amt]) => {
+        const pct = (amt / max) * 100;
+        return `
+          <div class="chart-row">
+            <span class="cat">${escapeHtml(cat)}</span>
+            <div class="bar-wrap">
+              <div class="bar" style="width: ${pct}%"></div>
+            </div>
+            <span class="val">${formatRs(amt)}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ===== RENDER TRANSACTIONS =====
+    function renderList() {
+      const filtered = currentFilter === 'all'
+        ? transactions
+        : transactions.filter(t => t.type === currentFilter);
+
+      if (filtered.length === 0) {
+        txList.innerHTML = `
+          <div class="empty-state">
+            <div class="emoji">📭</div>
+            <p>No transactions yet.</p>
+          </div>
+        `;
+        return;
+      }
+
+      txList.innerHTML = filtered.map(t => {
+        const icon = t.type === 'income' ? '⬆️' : '⬇️';
+        const sign = t.type === 'income' ? '+' : '-';
+        return `
+          <div class="tx-item ${t.type}">
+            <div class="tx-icon">${icon}</div>
+            <div class="tx-info">
+              <div class="name">${escapeHtml(t.name)}</div>
+              <div class="meta">${escapeHtml(t.category)} • ${new Date(t.time).toLocaleDateString()}</div>
+            </div>
+            <div class="tx-amount">${sign}${formatRs(t.amount)}</div>
+            <button class="tx-delete" onclick="deleteTx(${t.id})" aria-label="Delete">🗑</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ===== DELETE =====
+    function deleteTx(id) {
+      transactions = transactions.filter(t => t.id !== id);
+      save();
+      renderAll();
+    }
+    window.deleteTx = deleteTx;
+
+    // ===== RENDER ALL =====
+    function renderAll() {
+      updateTotals();
+      renderChart();
+      renderList();
+    }
+
+    // ===== FORM SUBMIT =====
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+
+      const name = txName.value.trim();
+      const amount = parseFloat(txAmount.value);
+      const category = txCategory.value;
+
+      if (!name || !amount || amount <= 0) {
+        alert('Please enter a valid description and amount.');
+        return;
+      }
+
+      transactions.unshift({
+        id: Date.now(),
+        name,
+        amount,
+        category,
+        type: currentType,
+        time: new Date().toISOString()
+      });
+
+      save();
+      renderAll();
+      form.reset();
+    });
+
+    // ===== FILTER =====
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        renderList();
+      });
+    });
+
+    // ===== CLEAR ALL =====
+    clearAllBtn.addEventListener('click', () => {
+      if (transactions.length === 0) return;
+      if (!confirm('Delete all transactions? This cannot be undone.')) return;
+      transactions = [];
+      save();
+      renderAll();
+    });
+
+    // ===== INIT =====
+    renderAll();
+  </script>
+</body>
+        </html>
